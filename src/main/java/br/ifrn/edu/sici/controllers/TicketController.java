@@ -18,6 +18,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import br.ifrn.edu.sici.models.User;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/chamados")
@@ -29,6 +30,7 @@ public class TicketController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('SOLICITANTE')")
     public ResponseEntity<TicketResponseDTO> create(@RequestBody @Valid TicketRequestDTO requestDto, @AuthenticationPrincipal User principal) {
         TicketResponseDTO responseDto = ticketService.create(requestDto, principal.getUserId());
 
@@ -43,19 +45,20 @@ public class TicketController {
     @GetMapping
     public ResponseEntity<Page<TicketResponseDTO>> list(
             @ModelAttribute TicketFilter filter,
-            Pageable pageable) {
+            Pageable pageable, @AuthenticationPrincipal User principal) {
 
-        Page<TicketResponseDTO> page = ticketService.listAll(filter, pageable);
+        Page<TicketResponseDTO> page = ticketService.listFor(principal, filter, pageable);
         return ResponseEntity.ok(page);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TicketDetailResponseDTO> getId(@PathVariable Long id) {
-        TicketDetailResponseDTO responseDto = ticketService.get(id);
+    public ResponseEntity<TicketDetailResponseDTO> getId(@PathVariable Long id, @AuthenticationPrincipal User principal) {
+        TicketDetailResponseDTO responseDto = ticketService.getFor(id, principal);
         return ResponseEntity.ok(responseDto);
     }
 
     @PutMapping("/{id}/assumir")
+    @PreAuthorize("hasRole('TECNICO')")
     public ResponseEntity<TicketResponseDTO> take(
             @PathVariable Long id,
             @AuthenticationPrincipal User principal
@@ -66,6 +69,7 @@ public class TicketController {
     }
 
     @PutMapping("/{id}/resolver")
+    @PreAuthorize("hasRole('TECNICO')")
     public ResponseEntity<TicketResponseDTO> resolve(
             @PathVariable Long id,
             @RequestBody @Valid TicketResolvedDTO requestDto, @AuthenticationPrincipal User principal) {
@@ -75,6 +79,7 @@ public class TicketController {
     }
 
     @PutMapping("/{id}/cancelar")
+    @PreAuthorize("hasRole('SOLICITANTE')")
     public ResponseEntity<String> cancel(
             @PathVariable Long id,
             @AuthenticationPrincipal User principal
@@ -84,6 +89,7 @@ public class TicketController {
     }
 
     @PostMapping("/{id}/interacoes")
+    @PreAuthorize("hasAnyRole('SOLICITANTE', 'TECNICO')")
     public ResponseEntity<InteractionResponseDTO> interaction(
             @PathVariable Long id,
             @RequestBody @Valid InteractionRequestDTO requestDTO, @AuthenticationPrincipal User principal

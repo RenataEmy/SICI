@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import br.ifrn.edu.sici.models.User;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/usuarios")
@@ -29,6 +33,7 @@ public class UserController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<UserResponseDTO> create(@RequestBody @Valid UserRequestDTO requestDTO){
         UserResponseDTO responseDTO = userService.create(requestDTO);
 
@@ -41,6 +46,7 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<UserResponseDTO> getId(@PathVariable Long id){
         UserResponseDTO responseDTO = userService.get(id);
 
@@ -51,11 +57,16 @@ public class UserController {
     public ResponseEntity<Page<TicketResponseDTO>> tickets(
             @PathVariable Long id,
             @RequestParam(required = false) Status status,
-            Pageable pageable) {
+            Pageable pageable, @AuthenticationPrincipal User principal) {
+        if (principal.getType() == br.ifrn.edu.sici.enums.UserType.SOLICITANTE && !principal.getUserId().equals(id))
+            throw new AccessDeniedException("Acesso não permitido aos chamados de outro solicitante");
+        if (principal.getType() == br.ifrn.edu.sici.enums.UserType.TECNICO && !principal.getUserId().equals(id))
+            throw new AccessDeniedException("Acesso não permitido aos chamados de outro usuário");
         return ResponseEntity.ok(userService.tickets(id, status, pageable));
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<Page<UserResponseDTO>> findWithFilters(
             @ModelAttribute UserFilter userFilter,
             Pageable pageable) {
@@ -66,6 +77,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<UserResponseDTO> change(
             @PathVariable Long id,
             @RequestBody @Valid UserRequestDTO requestDTO

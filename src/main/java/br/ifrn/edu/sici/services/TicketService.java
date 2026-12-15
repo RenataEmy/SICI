@@ -98,10 +98,30 @@ public class TicketService {
         return ticketsPage.map(ticketMapper::toResponseDTO);
     }
 
+    public Page<TicketResponseDTO> listFor(User principal, TicketFilter filter, Pageable pageable) {
+        if (principal.getType() == UserType.ADMINISTRADOR) return listAll(filter, pageable);
+        Specification<Ticket> scope = principal.getType() == UserType.SOLICITANTE
+                ? (root, query, cb) -> cb.equal(root.get("request").get("userId"), principal.getUserId())
+                : (root, query, cb) -> cb.equal(root.get("category").get("sector").get("sectorId"),
+                        principal.getSector() == null ? -1L : principal.getSector().getSectorId());
+        return ticketRepository.findAll(filter.toSpecification().and(scope), pageable).map(ticketMapper::toResponseDTO);
+    }
+
     public TicketDetailResponseDTO get(Long ticketId){
         Ticket ticket = ticketRepository.findByTicketId(ticketId)
                 .orElseThrow(() -> new ResourceNotFoundException("Chamado não localizado com esse identificador"));
 
+        return ticketMapper.toDetailDTO(ticket);
+    }
+
+    public TicketDetailResponseDTO getFor(Long ticketId, User principal) {
+        Ticket ticket = ticketRepository.findByTicketId(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Chamado não localizado com esse identificador"));
+        boolean allowed = principal.getType() == UserType.ADMINISTRADOR
+                || (principal.getType() == UserType.SOLICITANTE && ticket.getRequest().getUserId().equals(principal.getUserId()))
+                || (principal.getType() == UserType.TECNICO && ticket.getCategory().getSector() != null
+                    && principal.getSector() != null && ticket.getCategory().getSector().getSectorId().equals(principal.getSector().getSectorId()));
+        if (!allowed) throw new org.springframework.security.access.AccessDeniedException("Acesso não permitido a este chamado");
         return ticketMapper.toDetailDTO(ticket);
     }
 
