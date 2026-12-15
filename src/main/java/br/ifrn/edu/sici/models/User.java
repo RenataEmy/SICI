@@ -32,6 +32,12 @@ public class User {
     @Column(nullable = false)
     private UserType type;
 
+    @Column(length = 100)
+    private String password;
+
+    @Column(nullable = false)
+    private boolean active = true;
+
     @OneToMany(mappedBy = "tech")
     private List<Ticket> tickets;
 
