@@ -97,7 +97,9 @@ class TicketServiceTest {
                 null,
                 1L,
                 1L,
-                1L
+                1L,
+                "Limpeza",
+                "Solicitante de teste"
         );
 
         // 2. CRIAR CONDIÇÕES

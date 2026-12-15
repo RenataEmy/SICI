@@ -96,7 +96,9 @@ Todas as rotas de listagem (`GET` que retorna coleção) são paginadas e aceita
 | `PATCH` | `/chamados/{id}/assumir` | Um técnico assume o chamado |
 | `PATCH` | `/chamados/{id}/resolver` | Técnico resolve o chamado (exige solução) |
 | `PATCH` | `/chamados/{id}/cancelar` | Solicitante cancela o chamado |
-| `POST` | `/chamados/{id}/interacoes`| Registra uma nova interação em um chamado |
+| `POST` | `/chamados/{id}/interacoes`| Registra uma nova interação em um chamado (201 Created) |
+
+Assumir, resolver e cancelar usam `PATCH`. A rota administrativa `PATCH /usuarios/{id}/desativar` desativa um técnico e bloqueia sua autenticação e futuras ações.
 
 ## 💡 Exemplo de Rota
 

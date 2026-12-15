@@ -49,9 +49,7 @@ public class CategoryService {
 
         if (admin.getType() != UserType.ADMINISTRADOR) throw new RuleConflit("Apenas usuário administrador pode cadastrar categorias");
 
-        Category category = new Category();
-        category.setName(data.name());
-        category.setDescription(data.description());
+        Category category = categoryMapper.toEntity(data);
         category.setSector(sectorService.findId(data.sectorId()));
 
         return categoryMapper.toResponse(categoryRepository.save(category));
@@ -73,8 +71,7 @@ public class CategoryService {
         if (admin.getType() != UserType.ADMINISTRADOR) {
             throw new RuleConflit("Apenas usuário administrador pode alterar categorias");
         }
-        category.setName(data.name());
-        category.setDescription(data.description());
+        categoryMapper.update(data, category);
         category.setSector(sectorService.findId(data.sectorId()));
         return categoryMapper.toResponse(categoryRepository.save(category));
     }

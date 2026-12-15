@@ -57,7 +57,7 @@ public class TicketController {
         return ResponseEntity.ok(responseDto);
     }
 
-    @PutMapping("/{id}/assumir")
+    @PatchMapping("/{id}/assumir")
     @PreAuthorize("hasRole('TECNICO')")
     public ResponseEntity<TicketResponseDTO> take(
             @PathVariable Long id,
@@ -68,7 +68,7 @@ public class TicketController {
         return ResponseEntity.ok(responseDTO);
     }
 
-    @PutMapping("/{id}/resolver")
+    @PatchMapping("/{id}/resolver")
     @PreAuthorize("hasRole('TECNICO')")
     public ResponseEntity<TicketResponseDTO> resolve(
             @PathVariable Long id,
@@ -78,7 +78,7 @@ public class TicketController {
         return ResponseEntity.ok(responseDto);
     }
 
-    @PutMapping("/{id}/cancelar")
+    @PatchMapping("/{id}/cancelar")
     @PreAuthorize("hasRole('SOLICITANTE')")
     public ResponseEntity<String> cancel(
             @PathVariable Long id,
@@ -97,7 +97,8 @@ public class TicketController {
 
         InteractionResponseDTO responseDTO = ticketService.interactions(id, requestDTO, principal.getUserId());
 
-        return ResponseEntity.ok(responseDTO);
+        URI uri = ServletUriComponentsBuilder.fromCurrentRequest().build().toUri();
+        return ResponseEntity.created(uri).body(responseDTO);
     }
 
 }

@@ -9,6 +9,7 @@ import br.ifrn.edu.sici.enums.Status;
 import br.ifrn.edu.sici.enums.Priority;
 import br.ifrn.edu.sici.filters.TicketFilter;
 import br.ifrn.edu.sici.mappers.TicketMapper;
+import br.ifrn.edu.sici.mappers.InteractionMapper;
 import br.ifrn.edu.sici.models.Category;
 import br.ifrn.edu.sici.models.Interaction;
 import br.ifrn.edu.sici.exceptions.ResourceNotFoundException;
@@ -37,19 +38,22 @@ public class TicketService {
     private final CategoryService categoryService;
     private final TicketMapper ticketMapper;
     private final InteractionService interactionService;
+    private final InteractionMapper interactionMapper;
 
     public TicketService(
             TicketRepository ticketRepository,
             UserService userService,
             CategoryService categoryService,
             TicketMapper ticketMapper,
-            InteractionService interactionService
+            InteractionService interactionService,
+            InteractionMapper interactionMapper
     ){
         this.ticketRepository = ticketRepository;
         this.userService = userService;
         this.categoryService = categoryService;
         this.ticketMapper = ticketMapper;
         this.interactionService = interactionService;
+        this.interactionMapper = interactionMapper;
     }
 
     public boolean verify(Long sectorId){
@@ -91,10 +95,6 @@ public class TicketService {
     public Page<TicketResponseDTO> listAll(TicketFilter ticketFilter, Pageable pageable){
         Page<Ticket> ticketsPage = ticketRepository.findAll(ticketFilter.toSpecification(), pageable);
 
-        if (ticketsPage.isEmpty()){
-            throw new ResourceNotFoundException("Nenhum chamado localizado");
-        }
-
         return ticketsPage.map(ticketMapper::toResponseDTO);
     }
 
@@ -135,6 +135,7 @@ public class TicketService {
         if(tech.getType() != UserType.TECNICO){
             throw new TypeUserDenied("O usuário não tem o perfil TÉCNICO.");
         }
+        if (!tech.isActive()) throw new org.springframework.security.access.AccessDeniedException("Técnico inativo não pode assumir chamados");
 
         if (tech.getSector() == null || ticket.getCategory().getSector() == null) {
             throw new RuleConflit("O técnico e a categoria do chamado devem estar vinculados a um setor");
@@ -165,6 +166,8 @@ public class TicketService {
                 .orElseThrow(() -> new ResourceNotFoundException("Chamado não localizado com esse identificador"));
 
         User tech = userService.findById(techId);
+
+        if (!tech.isActive()) throw new org.springframework.security.access.AccessDeniedException("Técnico inativo não pode resolver chamados");
 
         if (tech.getType() != UserType.TECNICO || ticket.getTech() == null
                 || !ticket.getTech().getUserId().equals(tech.getUserId())){
@@ -222,14 +225,14 @@ public class TicketService {
             throw new RuleConflit("Chamados RESOLVIDOS ou CANCELADOS não aceitam alterações nem novas interações");
         }
 
-        Interaction entity = ticketMapper.toEntityInteraction(data);
+        Interaction entity = interactionMapper.toEntity(data);
 
         entity.setAuthor(user);
         entity.setTicket(ticket);
 
         Interaction interaction = interactionService.create(entity);
 
-        return ticketMapper.toInteractionDTO(interaction);
+        return interactionMapper.toResponse(interaction);
 
     }
 }

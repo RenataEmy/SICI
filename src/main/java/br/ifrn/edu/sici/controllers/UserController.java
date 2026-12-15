@@ -87,5 +87,11 @@ public class UserController {
         return ResponseEntity.ok(responseDTO);
     }
 
+    @PatchMapping("/{id}/desativar")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public ResponseEntity<UserResponseDTO> deactivateTechnician(@PathVariable Long id) {
+        return ResponseEntity.ok(userService.deactivateTechnician(id));
+    }
+
 
 }

@@ -107,10 +107,6 @@ public class SectorService {
         Specification<Sector> spec = SectorSpec.nameContains(name);
         Page<Sector> sectorsPage = sectorRepository.findAll(spec, pageable);
 
-        if(sectorsPage.isEmpty()){
-            throw new ResourceNotFoundException("Nenhum setor localizado");
-        }
-
         return sectorsPage.map(sectorMapper::toResponse);
     }
 

@@ -55,15 +55,8 @@ public class UserService {
             throw new RuleConflit("Já existe usuário com essa matrícula cadastrada");
         }
 
-        UserType userType;
-        try {
-            userType = UserType.valueOf(data.type().trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new RuleConflit("O tipo do usuário deve ser 'TECNICO', 'ADMINISTRADOR' ou 'SOLICITANTE'");
-        }
-
         User newUser = userMapper.toEntity(data);
-        newUser.setType(userType);
+        if (newUser.getType() == null) throw new RuleConflit("O tipo do usuário deve ser 'TECNICO', 'ADMINISTRADOR' ou 'SOLICITANTE'");
 
         if (data.sectorId() != null) newUser.setSector(sectorService.findId(data.sectorId()));
 
@@ -92,17 +85,17 @@ public class UserService {
     }
 
     public Page<UserResponseDTO> findWithFilters(UserFilter userFilter, Pageable pageable){
-        try{
-            Page<User> usersPage = userRepository.findAll(userFilter.toSpecification(), pageable);
-            if(usersPage.isEmpty()){
-                throw new ResourceNotFoundException("Nenhum usuário localizado");
-            }
+        return userRepository.findAll(userFilter.toSpecification(), pageable).map(userMapper::toResponse);
+    }
 
-            return usersPage.map(userMapper::toResponse);
-        } catch (Exception e){
-            e.printStackTrace();
-            return null;
+    @Transactional
+    public UserResponseDTO deactivateTechnician(Long userId) {
+        User user = findById(userId);
+        if (user.getType() != UserType.TECNICO) {
+            throw new RuleConflit("Somente técnicos podem ser desativados por esta operação");
         }
+        user.setActive(false);
+        return userMapper.toResponse(userRepository.save(user));
     }
 
     @Transactional
@@ -116,12 +109,14 @@ public class UserService {
             throw new RuleConflit("Já existe usuário com esse e-mail cadastrado");
         }
 
-        user.setName(data.name());
-        user.setEmail(data.email());
-        user.setRegistration(data.registration());
+        userMapper.updateAdministrativeFields(data, user);
 
         if (data.type() != null) {
-            user.setType(UserType.valueOf(data.type().toUpperCase()));
+            try {
+                user.setType(UserType.valueOf(data.type().trim().toUpperCase(Locale.ROOT)));
+            } catch (IllegalArgumentException exception) {
+                throw new RuleConflit("O tipo do usuário deve ser 'TECNICO', 'ADMINISTRADOR' ou 'SOLICITANTE'");
+            }
         }
 
         if (data.sectorId() != null) {
