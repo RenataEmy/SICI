@@ -49,8 +49,8 @@ public class SectorService {
         this.categoryRepository = categoryRepository;
     }
 
-    public SectorResponseDTO create(SectorRequestDTO data){
-        User admin = userRepository.findById(data.adminId())
+    public SectorResponseDTO create(SectorRequestDTO data, Long adminId){
+        User admin = userRepository.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
 
         if (admin.getType() != UserType.ADMINISTRADOR){
@@ -115,11 +115,11 @@ public class SectorService {
     }
 
     @Transactional
-    public SectorResponseDTO change(Long id, SectorRequestDTO data) {
+    public SectorResponseDTO change(Long id, SectorRequestDTO data, Long adminId) {
         Sector sector = sectorRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Setor não encontrado"));
 
-        User admin = userRepository.findById(data.adminId())
+        User admin = userRepository.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário administrador não encontrado"));
         if (admin.getType() != UserType.ADMINISTRADOR) {
             throw new RuleConflit("Apenas usuário do tipo administrador pode alterar um setor");

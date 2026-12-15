@@ -43,8 +43,8 @@ public class CategoryService {
 //    }
 
     @Transactional
-    public CategoryResponseDTO create(CategoryRequestDTO data) {
-        User admin = userRepository.findById(data.adminId())
+    public CategoryResponseDTO create(CategoryRequestDTO data, Long adminId) {
+        User admin = userRepository.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
 
         if (admin.getType() != UserType.ADMINISTRADOR) throw new RuleConflit("Apenas usuário administrador pode cadastrar categorias");
@@ -66,9 +66,9 @@ public class CategoryService {
     }
 
     @Transactional
-    public CategoryResponseDTO change(Long id, CategoryRequestDTO data) {
+    public CategoryResponseDTO change(Long id, CategoryRequestDTO data, Long adminId) {
         Category category = findById(id);
-        User admin = userRepository.findById(data.adminId())
+        User admin = userRepository.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário administrador não encontrado"));
         if (admin.getType() != UserType.ADMINISTRADOR) {
             throw new RuleConflit("Apenas usuário administrador pode alterar categorias");

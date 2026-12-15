@@ -14,6 +14,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.data.domain.Pageable;
 import java.net.URI;
 import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import br.ifrn.edu.sici.models.User;
 
 @RestController
 @RequestMapping("/setores")
@@ -31,9 +33,9 @@ public class SectorController {
 
     @PostMapping
     public ResponseEntity<SectorResponseDTO> create(
-            @RequestBody @Valid SectorRequestDTO data
+            @RequestBody @Valid SectorRequestDTO data, @AuthenticationPrincipal User principal
             ){
-        SectorResponseDTO response = sectorService.create(data);
+        SectorResponseDTO response = sectorService.create(data, principal.getUserId());
         URI uri = ServletUriComponentsBuilder
                 .fromCurrentRequest()
                 .path("/{id}")
@@ -65,9 +67,9 @@ public class SectorController {
     @PutMapping("/{id}")
     public ResponseEntity<SectorResponseDTO> change(
             @PathVariable Long id,
-            @RequestBody @Valid SectorRequestDTO data
+            @RequestBody @Valid SectorRequestDTO data, @AuthenticationPrincipal User principal
     ){
-        SectorResponseDTO response = sectorService.change(id, data);
+        SectorResponseDTO response = sectorService.change(id, data, principal.getUserId());
         return ResponseEntity.ok(response);
     }
 

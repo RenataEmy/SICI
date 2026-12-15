@@ -57,8 +57,8 @@ public class TicketService {
     }
 
     @Transactional
-    public TicketResponseDTO create(TicketRequestDTO data){
-        User request = userService.findById(data.requestId());
+    public TicketResponseDTO create(TicketRequestDTO data, Long requestId){
+        User request = userService.findById(requestId);
 
         if(request.getType() != UserType.SOLICITANTE){
             throw new TypeUserDenied("O usuário não tem o perfil SOLICITANTE.");
@@ -81,11 +81,6 @@ public class TicketService {
 
         return ticketMapper.toResponseDTO(ticket);
 
-    }
-
-    public TicketResponseDTO create(TicketRequestDTO data, Long requestId) {
-        TicketRequestDTO request = new TicketRequestDTO(data.title(), data.description(), data.location(), data.priority(), data.categoryId(), requestId);
-        return create(request);
     }
 
     public List<Ticket> findAll(List<Long> ticketsId){
@@ -145,11 +140,11 @@ public class TicketService {
     }
 
     @Transactional
-    public TicketResponseDTO resolve(Long ticketId, TicketResolvedDTO data){
+    public TicketResponseDTO resolve(Long ticketId, TicketResolvedDTO data, Long techId){
         Ticket ticket = ticketRepository.findByTicketId(ticketId)
                 .orElseThrow(() -> new ResourceNotFoundException("Chamado não localizado com esse identificador"));
 
-        User tech = userService.findById(data.techId());
+        User tech = userService.findById(techId);
 
         if (tech.getType() != UserType.TECNICO || ticket.getTech() == null
                 || !ticket.getTech().getUserId().equals(tech.getUserId())){
@@ -192,11 +187,11 @@ public class TicketService {
     }
 
     @Transactional
-    public InteractionResponseDTO interactions(Long ticketId, InteractionRequestDTO data){
+    public InteractionResponseDTO interactions(Long ticketId, InteractionRequestDTO data, Long userId){
         Ticket ticket = ticketRepository.findByTicketId(ticketId)
                 .orElseThrow(() -> new ResourceNotFoundException("Chamado não localizado com esse identificador"));
 
-        User user = userService.findById(data.userId());
+        User user = userService.findById(userId);
 
         if (!user.getUserId().equals(ticket.getRequest().getUserId()) &&
                 (ticket.getTech() == null || !user.getUserId().equals(ticket.getTech().getUserId()))){

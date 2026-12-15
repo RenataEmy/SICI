@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import br.ifrn.edu.sici.models.User;
 
 @RestController
 @RequestMapping("/chamados")
@@ -27,8 +29,8 @@ public class TicketController {
     }
 
     @PostMapping
-    public ResponseEntity<TicketResponseDTO> create(@RequestBody @Valid TicketRequestDTO requestDto) {
-        TicketResponseDTO responseDto = ticketService.create(requestDto);
+    public ResponseEntity<TicketResponseDTO> create(@RequestBody @Valid TicketRequestDTO requestDto, @AuthenticationPrincipal User principal) {
+        TicketResponseDTO responseDto = ticketService.create(requestDto, principal.getUserId());
 
         URI uri = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -56,9 +58,9 @@ public class TicketController {
     @PutMapping("/{id}/assumir")
     public ResponseEntity<TicketResponseDTO> take(
             @PathVariable Long id,
-            @RequestBody Long techId
+            @AuthenticationPrincipal User principal
     ){
-        TicketResponseDTO responseDTO = ticketService.take(id, techId);
+        TicketResponseDTO responseDTO = ticketService.take(id, principal.getUserId());
 
         return ResponseEntity.ok(responseDTO);
     }
@@ -66,28 +68,28 @@ public class TicketController {
     @PutMapping("/{id}/resolver")
     public ResponseEntity<TicketResponseDTO> resolve(
             @PathVariable Long id,
-            @RequestBody @Valid TicketResolvedDTO requestDto) {
+            @RequestBody @Valid TicketResolvedDTO requestDto, @AuthenticationPrincipal User principal) {
 
-        TicketResponseDTO responseDto = ticketService.resolve(id, requestDto);
+        TicketResponseDTO responseDto = ticketService.resolve(id, requestDto, principal.getUserId());
         return ResponseEntity.ok(responseDto);
     }
 
     @PutMapping("/{id}/cancelar")
     public ResponseEntity<String> cancel(
             @PathVariable Long id,
-            @RequestBody Long userId
+            @AuthenticationPrincipal User principal
     ) {
-        String message = ticketService.cancel(id, userId);
+        String message = ticketService.cancel(id, principal.getUserId());
         return ResponseEntity.ok(message);
     }
 
     @PostMapping("/{id}/interacoes")
     public ResponseEntity<InteractionResponseDTO> interaction(
             @PathVariable Long id,
-            @RequestBody @Valid InteractionRequestDTO requestDTO
+            @RequestBody @Valid InteractionRequestDTO requestDTO, @AuthenticationPrincipal User principal
             ){
 
-        InteractionResponseDTO responseDTO = ticketService.interactions(id, requestDTO);
+        InteractionResponseDTO responseDTO = ticketService.interactions(id, requestDTO, principal.getUserId());
 
         return ResponseEntity.ok(responseDTO);
     }
