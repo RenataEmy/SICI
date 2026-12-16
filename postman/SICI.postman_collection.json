@@ -2,51 +2,700 @@
   "info": {
     "_postman_id": "a5702e9e-7127-4e49-9344-6d31d9110047",
     "name": "SICI API",
-    "description": "Exemplos para todos os endpoints da API SICI. IDs de quem executa ações são enviados no body JSON conforme o contrato da API.",
+    "description": "Execute a collection inteira em Run, na ordem das pastas. Ela cadastra solicitante e técnico com dados únicos, prepara setor/categoria e executa o ciclo do chamado. Tokens e IDs são guardados em variáveis da collection.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{sici_requester_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "sici_requester_token",
+      "value": ""
+    },
+    {
+      "key": "sici_requester_email",
+      "value": "ana@example.org"
+    },
+    {
+      "key": "sici_requester_password",
+      "value": "Senha123!"
+    },
+    {
+      "key": "sici_requester_registration",
+      "value": ""
+    },
+    {
+      "key": "sici_admin_email",
+      "value": "admin@sici.local"
+    },
+    {
+      "key": "sici_admin_password",
+      "value": "Admin123!"
+    },
+    {
+      "key": "sici_admin_token",
+      "value": ""
+    },
+    {
+      "key": "sici_sector_id",
+      "value": ""
+    },
+    {
+      "key": "sici_sector_acronym",
+      "value": ""
+    },
+    {
+      "key": "sici_technician_id",
+      "value": ""
+    },
+    {
+      "key": "sici_technician_email",
+      "value": ""
+    },
+    {
+      "key": "sici_technician_registration",
+      "value": ""
+    },
+    {
+      "key": "sici_technician_password",
+      "value": "SenhaTecnico123!"
+    },
+    {
+      "key": "sici_technician_token",
+      "value": ""
+    },
+    {
+      "key": "sici_ticket_id",
+      "value": "1"
+    },
+    {
+      "key": "sici_category_id",
+      "value": "1"
+    }
+  ],
   "item": [
     {
-      "name": "Categorias",
+      "name": "Autenticação",
       "item": [
-        {"name":"Criar categoria","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"Equipamentos\",\n  \"description\": \"Projetores e computadores\",\n  \"sectorId\": 1,\n  \"adminId\": 2\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/categorias","host":["{{base_url}}"],"path":["categorias"]}}},
-        {"name":"Listar categorias (filtros e paginação)","request":{"method":"GET","header":[],"url":{"raw":"{{base_url}}/categorias?name=equip&sectorId=1&page=0&size=20","host":["{{base_url}}"],"path":["categorias"],"query":[{"key":"name","value":"equip"},{"key":"sectorId","value":"1"},{"key":"page","value":"0"},{"key":"size","value":"20"}]}}},
-        {"name":"Buscar categoria por ID","request":{"method":"GET","header":[],"url":{"raw":"{{base_url}}/categorias/1","host":["{{base_url}}"],"path":["categorias","1"]}}},
-        {"name":"Atualizar categoria","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"Equipamentos\",\n  \"description\": \"Equipamentos audiovisuais\",\n  \"sectorId\": 1,\n  \"adminId\": 2\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/categorias/1","host":["{{base_url}}"],"path":["categorias","1"]}}},
-        {"name":"Excluir categoria","request":{"method":"DELETE","header":[],"url":{"raw":"{{base_url}}/categorias/1","host":["{{base_url}}"],"path":["categorias","1"]}}}
+        {
+          "name": "Registrar solicitante",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString();",
+                  "const email = 'solicitante.' + suffix + '@example.org';",
+                  "const registration = String(Math.floor(Math.random() * 900000000) + 100000000);",
+                  "pm.collectionVariables.set('sici_requester_email', email);",
+                  "pm.collectionVariables.set('sici_requester_registration', registration);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Solicitante cadastrado', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana Silva\",\n  \"email\": \"{{sici_requester_email}}\",\n  \"registration\": {{sici_requester_registration}},\n  \"password\": \"{{sici_requester_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/auth/registrar"
+          }
+        },
+        {
+          "name": "Login solicitante (salva token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login do solicitante retorna 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('sici_requester_token', body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sici_requester_email}}\",\n  \"password\": \"{{sici_requester_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        }
       ]
     },
     {
-      "name": "Setores",
+      "name": "Fluxo feliz do administrador",
+      "description": "Autentica com a conta administrativa e cria um setor e uma categoria para validar as operações protegidas por perfil ADMINISTRADOR.",
       "item": [
-        {"name":"Criar setor","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"Tecnologia da Informação\",\n  \"acronym\": \"TI\",\n  \"categoriesId\": [],\n  \"techsId\": [],\n  \"adminId\": 2\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/setores","host":["{{base_url}}"],"path":["setores"]}}},
-        {"name":"Listar setores (contrato atual: body texto)","request":{"method":"GET","header":[{"key":"Content-Type","value":"text/plain"}],"body":{"mode":"raw","raw":"Tecnologia"},"url":{"raw":"{{base_url}}/setores?page=0&size=20","host":["{{base_url}}"],"path":["setores"],"query":[{"key":"page","value":"0"},{"key":"size","value":"20"}]}}},
-        {"name":"Buscar setor por ID","request":{"method":"GET","header":[],"url":{"raw":"{{base_url}}/setores/1","host":["{{base_url}}"],"path":["setores","1"]}}},
-        {"name":"Listar categorias do setor","request":{"method":"GET","header":[],"url":{"raw":"{{base_url}}/setores/1/categorias","host":["{{base_url}}"],"path":["setores","1","categorias"]}}},
-        {"name":"Atualizar setor","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"Tecnologia\",\n  \"acronym\": \"TI\",\n  \"categoriesId\": [1],\n  \"techsId\": [12],\n  \"adminId\": 2\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/setores/1","host":["{{base_url}}"],"path":["setores","1"]}}},
-        {"name":"Excluir setor","request":{"method":"DELETE","header":[],"url":{"raw":"{{base_url}}/setores/1","host":["{{base_url}}"],"path":["setores","1"]}}}
+        {
+          "name": "Login administrador (salva token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login do administrador retorna 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('sici_admin_token', body.token);",
+                  "pm.test('Token JWT foi salvo', function () { pm.expect(body.token).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sici_admin_email}}\",\n  \"password\": \"{{sici_admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "Criar setor",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Math.random().toString(36).slice(2, 7).toUpperCase();",
+                  "pm.collectionVariables.set('sici_sector_acronym', 'S' + suffix);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Setor criado', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('sici_sector_id', body.sectorId);",
+                  "pm.test('ID do setor foi salvo', function () { pm.expect(body.sectorId).to.exist; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sici_admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Setor Postman {{sici_sector_acronym}}\",\n  \"acronym\": \"{{sici_sector_acronym}}\",\n  \"categoriesId\": [],\n  \"techsId\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/setores"
+          }
+        },
+        {
+          "name": "Criar categoria para o setor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Categoria criada', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('sici_category_id', body.categoryId);",
+                  "pm.test('Categoria vinculada ao setor criado', function () { pm.expect(String(body.sectorId)).to.eql(String(pm.collectionVariables.get('sici_sector_id'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sici_admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Categoria Postman {{sici_sector_acronym}}\",\n  \"description\": \"Categoria criada pelo fluxo feliz do administrador na collection.\",\n  \"sectorId\": {{sici_sector_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/categorias"
+          }
+        },
+        {
+          "name": "Cadastrar técnico no setor",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString();",
+                  "pm.collectionVariables.set('sici_technician_email', 'tecnico.' + suffix + '@example.org');",
+                  "pm.collectionVariables.set('sici_technician_registration', String(Math.floor(Math.random() * 900000000) + 100000000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Técnico cadastrado', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('sici_technician_id', body.userId);",
+                  "pm.test('Técnico ficou vinculado ao setor', function () { pm.expect(String(body.sectorId)).to.eql(String(pm.collectionVariables.get('sici_sector_id'))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sici_admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Técnico Postman\",\n  \"email\": \"{{sici_technician_email}}\",\n  \"registration\": {{sici_technician_registration}},\n  \"password\": \"{{sici_technician_password}}\",\n  \"type\": \"TECNICO\",\n  \"sectorId\": {{sici_sector_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/usuarios"
+          }
+        },
+        {
+          "name": "Login técnico (salva token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login do técnico retorna 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('sici_technician_token', body.token);",
+                  "pm.test('Token JWT do técnico foi salvo', function () { pm.expect(body.token).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sici_technician_email}}\",\n  \"password\": \"{{sici_technician_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        }
       ]
     },
     {
-      "name": "Usuários",
+      "name": "Fluxo de chamado",
       "item": [
-        {"name":"Criar usuário","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"Ana Silva\",\n  \"email\": \"ana@example.org\",\n  \"registration\": 1234,\n  \"type\": \"SOLICITANTE\",\n  \"sectorId\": null\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}},
-        {"name":"Listar usuários (filtros e paginação)","request":{"method":"GET","header":[],"url":{"raw":"{{base_url}}/usuarios?name=ana&type=SOLICITANTE&page=0&size=20","host":["{{base_url}}"],"path":["usuarios"],"query":[{"key":"name","value":"ana"},{"key":"type","value":"SOLICITANTE"},{"key":"page","value":"0"},{"key":"size","value":"20"}]}}},
-        {"name":"Buscar usuário por ID","request":{"method":"GET","header":[],"url":{"raw":"{{base_url}}/usuarios/10","host":["{{base_url}}"],"path":["usuarios","10"]}}},
-        {"name":"Listar chamados do usuário (filtro de status)","request":{"method":"GET","header":[],"url":{"raw":"{{base_url}}/usuarios/10/chamados?status=ABERTO&page=0&size=20","host":["{{base_url}}"],"path":["usuarios","10","chamados"],"query":[{"key":"status","value":"ABERTO"},{"key":"page","value":"0"},{"key":"size","value":"20"}]}}},
-        {"name":"Atualizar usuário","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"Ana Silva\",\n  \"email\": \"ana@example.org\",\n  \"registration\": 1234,\n  \"type\": \"SOLICITANTE\",\n  \"sectorId\": null\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/usuarios/10","host":["{{base_url}}"],"path":["usuarios","10"]}}}
+        {
+          "name": "Abrir chamado (solicitante)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Chamado criado', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('sici_ticket_id', body.ticketId);",
+                  "pm.test('ID do chamado salvo', function () { pm.expect(body.ticketId).to.exist; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Projetor sem imagem\",\n  \"description\": \"O projetor não liga\",\n  \"location\": \"Sala 12\",\n  \"priority\": \"MEDIA\",\n  \"categoryId\": {{sici_category_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/chamados"
+          }
+        },
+        {
+          "name": "Listar chamados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Solicitante lista os próprios chamados', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/chamados?page=0&size=20"
+          }
+        },
+        {
+          "name": "Técnico lista chamados do setor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Técnico lista chamados do setor', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('O chamado deste fluxo pertence ao setor do técnico', function () { pm.expect(body.content.some(ticket => String(ticket.ticketId) === String(pm.collectionVariables.get('sici_ticket_id')))).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sici_technician_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}/chamados?page=0&size=20"
+          }
+        },
+        {
+          "name": "Consultar chamado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Solicitante consulta o próprio chamado', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/chamados/{{sici_ticket_id}}"
+          }
+        },
+        {
+          "name": "Técnico assume chamado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Técnico assume chamado aberto', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Chamado muda para EM_ATENDIMENTO', function () { pm.expect(pm.response.json().status).to.eql('EM_ATENDIMENTO'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sici_technician_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "url": "{{base_url}}/chamados/{{sici_ticket_id}}/assumir"
+          }
+        },
+        {
+          "name": "Adicionar interação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Técnico registra interação', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sici_technician_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Iniciei o atendimento do chamado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/chamados/{{sici_ticket_id}}/interacoes"
+          }
+        },
+        {
+          "name": "Resolver chamado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Técnico resolve chamado', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Chamado muda para RESOLVIDO', function () { pm.expect(pm.response.json().status).to.eql('RESOLVIDO'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sici_technician_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solution\": \"Cabo HDMI substituído\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/chamados/{{sici_ticket_id}}/resolver"
+          }
+        }
       ]
     },
     {
-      "name": "Chamados",
+      "name": "Acessos negados",
       "item": [
-        {"name":"Criar chamado","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"title\": \"Projetor sem imagem\",\n  \"description\": \"O projetor não liga\",\n  \"location\": \"Sala 12\",\n  \"priority\": \"MEDIA\",\n  \"categoryId\": 1,\n  \"requestId\": 10\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/chamados","host":["{{base_url}}"],"path":["chamados"]}}},
-        {"name":"Listar chamados (filtros e paginação)","request":{"method":"GET","header":[],"url":{"raw":"{{base_url}}/chamados?status=ABERTO&priority=ALTA&sectorId=1&page=0&size=20","host":["{{base_url}}"],"path":["chamados"],"query":[{"key":"status","value":"ABERTO"},{"key":"priority","value":"ALTA"},{"key":"sectorId","value":"1"},{"key":"page","value":"0"},{"key":"size","value":"20"}]}}},
-        {"name":"Buscar chamado por ID","request":{"method":"GET","header":[],"url":{"raw":"{{base_url}}/chamados/31","host":["{{base_url}}"],"path":["chamados","31"]}}},
-        {"name":"Assumir chamado (body é techId numérico)","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"12","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/chamados/31/assumir","host":["{{base_url}}"],"path":["chamados","31","assumir"]}}},
-        {"name":"Resolver chamado","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"techId\": 12,\n  \"solution\": \"Cabo HDMI substituído\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/chamados/31/resolver","host":["{{base_url}}"],"path":["chamados","31","resolver"]}}},
-        {"name":"Cancelar chamado (body é requestId numérico)","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"10","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/chamados/31/cancelar","host":["{{base_url}}"],"path":["chamados","31","cancelar"]}}},
-        {"name":"Adicionar interação","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"text\": \"O equipamento está disponível para atendimento\",\n  \"userId\": 10\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{base_url}}/chamados/31/interacoes","host":["{{base_url}}"],"path":["chamados","31","interacoes"]}}}
+        {
+          "name": "Sem token (esperado 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A API bloqueia requisição sem token', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{base_url}}/chamados"
+          }
+        },
+        {
+          "name": "Token inválido (esperado 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A API bloqueia token inválido', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "token-invalido",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}/chamados"
+          }
+        }
       ]
     }
   ]

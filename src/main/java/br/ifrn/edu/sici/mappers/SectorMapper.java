@@ -14,6 +14,7 @@ import java.util.List;
 public interface SectorMapper {
     @Mapping(target = "categories", ignore = true)
     @Mapping(target = "techs", ignore = true)
+    @Mapping(target = "sectorId", ignore = true)
     Sector toEntity(SectorRequestDTO dto);
 
     @Mapping(source = "categories", target = "categoriesId", qualifiedByName = "categoryIds")

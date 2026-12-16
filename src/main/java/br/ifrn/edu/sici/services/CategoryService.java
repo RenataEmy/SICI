@@ -43,15 +43,13 @@ public class CategoryService {
 //    }
 
     @Transactional
-    public CategoryResponseDTO create(CategoryRequestDTO data) {
-        User admin = userRepository.findById(data.adminId())
+    public CategoryResponseDTO create(CategoryRequestDTO data, Long adminId) {
+        User admin = userRepository.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
 
         if (admin.getType() != UserType.ADMINISTRADOR) throw new RuleConflit("Apenas usuário administrador pode cadastrar categorias");
 
-        Category category = new Category();
-        category.setName(data.name());
-        category.setDescription(data.description());
+        Category category = categoryMapper.toEntity(data);
         category.setSector(sectorService.findId(data.sectorId()));
 
         return categoryMapper.toResponse(categoryRepository.save(category));
@@ -66,15 +64,14 @@ public class CategoryService {
     }
 
     @Transactional
-    public CategoryResponseDTO change(Long id, CategoryRequestDTO data) {
+    public CategoryResponseDTO change(Long id, CategoryRequestDTO data, Long adminId) {
         Category category = findById(id);
-        User admin = userRepository.findById(data.adminId())
+        User admin = userRepository.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário administrador não encontrado"));
         if (admin.getType() != UserType.ADMINISTRADOR) {
             throw new RuleConflit("Apenas usuário administrador pode alterar categorias");
         }
-        category.setName(data.name());
-        category.setDescription(data.description());
+        categoryMapper.update(data, category);
         category.setSector(sectorService.findId(data.sectorId()));
         return categoryMapper.toResponse(categoryRepository.save(category));
     }

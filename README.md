@@ -34,12 +34,26 @@ cd SICI
 
 ### Rodando via Docker (Recomendado)
 A maneira mais fácil de rodar o projeto sem precisar configurar o banco de dados na sua máquina é utilizando o Docker.
-Na raiz do projeto (onde está o arquivo `docker-compose.yml`), execute:
+Na raiz do projeto, copie `.env.example` para `.env` e ajuste os valores para seu ambiente. Os valores do arquivo de exemplo são somente para desenvolvimento local. Depois execute:
 
 ```bash
-docker-compose up --build -d
+docker compose up --build
 ```
-A API subirá automaticamente e estará disponível em `http://localhost:8080`. O banco de dados também será inicializado, com as tabelas criadas e os dados iniciais injetados pelo Flyway.
+A API ficará disponível em `http://localhost:8080`. O Compose sobe PostgreSQL com healthcheck, aplica as migrations e cria o ADMIN inicial usando `ADMIN_EMAIL` e `ADMIN_PASSWORD`. Em ambiente de desenvolvimento, os padrões são `admin@sici.local` / `Admin123!`; altere-os antes de expor o serviço.
+
+O serviço usa `JWT_SECRET` para assinar tokens (mínimo 32 bytes) e `JWT_EXPIRATION_MS` para definir a validade em milissegundos. Após `POST /auth/login`, envie o token em todas as rotas protegidas no cabeçalho `Authorization: Bearer <token>`. O token não é passado no corpo da requisição.
+
+### Autenticação
+
+`POST /auth/registrar` recebe `name`, `email`, `registration` e `password` e sempre cria um solicitante. `POST /auth/login` recebe `email` e `password` e retorna `token`, `type` (`Bearer`) e `expiresIn` em segundos.
+
+Exemplo de login:
+
+```json
+{"email":"admin@sici.local","password":"Admin123!"}
+```
+
+As respostas de acesso negado usam 401 para ausência/token inválido e 403 para usuário autenticado sem permissão.
 
 ### Rodando Localmente (Para desenvolvimento)
 1. Certifique-se de ter o **PostgreSQL** instalado e rodando.
@@ -63,7 +77,7 @@ A API subirá automaticamente e estará disponível em `http://localhost:8080`. 
 3. Chamados **RESOLVIDO** ou **CANCELADO** não aceitam alterações nem novas interações.
 4. Apenas o solicitante e o técnico atribuído podem registrar interações no chamado.
 5. Não é permitido excluir um setor ou categoria que já tenha chamados vinculados.
-6. A identificação do usuário que realiza a ação deve vir no corpo da requisição (ex: `solicitanteId`, `tecnicoId`).
+6. A identidade de quem realiza a ação é obtida do JWT enviado no cabeçalho Authorization.
 
 ### Papéis e Restrições Específicas
 - **Solicitantes:** Apenas usuários do tipo `SOLICITANTE` podem abrir chamados. Somente o próprio solicitante pode cancelar seu chamado (apenas se estiver com status ABERTO).
@@ -84,7 +98,10 @@ Todas as rotas de listagem (`GET` que retorna coleção) são paginadas e aceita
 | **Setores** | `POST`, `GET`, `PUT`, `DELETE` | `/setores` | Gerencia os setores (Filtro GET: `nome`) |
 | **Categorias**| `POST`, `GET`, `PUT`, `DELETE` | `/categorias` | Gerencia as categorias (Filtros GET: `nome`, `setorId`) |
 | **Categorias**| `GET` | `/setores/{id}/categorias` | Lista as categorias de um setor específico |
-| **Usuários** | `POST`, `GET`, `PUT` | `/usuarios` | Gerencia os usuários (Filtros GET: `nome`, `tipo`, `setorId`) |
+| **Usuários** | `POST`, `GET`, `PUT`, `PATCH` | `/usuarios` | Operações administrativas; inclui `PATCH /usuarios/{id}/desativar` para técnicos |
+| **Autenticação** | `POST` | `/auth/registrar`, `/auth/login` | Cadastro público de solicitante e emissão do JWT |
+
+O administrador cadastra um técnico por `POST /usuarios`, informando `name`, `email`, `registration`, `password`, `type: "TECNICO"` e `sectorId`. A senha inicial deve ter entre 8 e 72 caracteres; a API a armazena com BCrypt e nunca a devolve na resposta. Para definir ou redefinir a senha de um técnico já cadastrado, o administrador pode enviar uma nova senha no `PUT /usuarios/{id}` junto aos demais dados obrigatórios do usuário. O técnico pode então autenticar em `POST /auth/login` e usar o token para listar os chamados do setor, assumir chamados abertos, interagir e resolver aqueles que assumiu.
 
 ### Chamados e Interações
 | Método | Rota | Descrição |
@@ -96,7 +113,9 @@ Todas as rotas de listagem (`GET` que retorna coleção) são paginadas e aceita
 | `PATCH` | `/chamados/{id}/assumir` | Um técnico assume o chamado |
 | `PATCH` | `/chamados/{id}/resolver` | Técnico resolve o chamado (exige solução) |
 | `PATCH` | `/chamados/{id}/cancelar` | Solicitante cancela o chamado |
-| `POST` | `/chamados/{id}/interacoes`| Registra uma nova interação em um chamado |
+| `POST` | `/chamados/{id}/interacoes`| Registra uma nova interação em um chamado (201 Created) |
+
+Assumir, resolver e cancelar usam `PATCH`. A rota administrativa `PATCH /usuarios/{id}/desativar` desativa um técnico e bloqueia sua autenticação e futuras ações.
 
 ## 💡 Exemplo de Rota
 
@@ -111,8 +130,7 @@ Abaixo está um exemplo de como fazer uma requisição para a rota de **Abertura
   "description": "O projetor da sala 10 não está ligando, a luz vermelha fica piscando mas não projeta imagem.",
   "location": "Sala 10 - Bloco A",
   "priority": "ALTA",
-  "categoryId": 2,
-  "requestId": 5
+  "categoryId": 2
 }
 ```
 
@@ -144,5 +162,5 @@ Para facilitar os testes, foi incluída uma collection do Postman na raiz do pro
 1. Abra o **Postman** (ou Insomnia).
 2. Clique no botão **"Import"** no canto superior esquerdo.
 3. Selecione o arquivo `postman/SICI.postman_collection.json` e `postman/SICI.postman_environment.json` presente neste repositório.
-4. As rotas estarão organizadas por pastas (Setores, Usuários, Chamados). Basta abrir, alterar os IDs conforme necessário no corpo (`Body`) da requisição e clicar em **Send**.
-   *(Nota: Certifique-se de que a API local ou no Docker esteja rodando ao disparar as requisições).*
+4. Selecione a collection **SICI API** e clique em **Run** para executar o fluxo completo na ordem definida. Ela registra solicitante e técnico, cria setor e categoria, abre um chamado e executa listagem, assunção, interação e resolução. Os IDs e tokens são salvos em variáveis próprias da collection; não é necessário preencher IDs à mão.
+   *(Nota: Certifique-se de que a API local ou no Docker esteja rodando ao disparar a collection. As duas requisições finais de acesso negado esperam HTTP 401 e contam como aprovadas quando recebem esse status.)*
