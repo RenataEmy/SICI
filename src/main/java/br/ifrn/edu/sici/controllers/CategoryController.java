@@ -13,9 +13,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import br.ifrn.edu.sici.models.User;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/categorias")
+@SecurityRequirement(name = "bearerAuth")
 public class CategoryController {
     private final CategoryService categoryService;
     public CategoryController(CategoryService categoryService) { this.categoryService = categoryService; }

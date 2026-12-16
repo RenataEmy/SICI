@@ -19,7 +19,6 @@ public interface SectorMapper {
 
     @Mapping(source = "categories", target = "categoriesId", qualifiedByName = "categoryIds")
     @Mapping(source = "techs", target = "techsId", qualifiedByName = "techIds")
-    @Mapping(target = "sectorId", ignore = true)
     SectorResponseDTO toResponse(Sector sector);
 
     @Named("categoryIds")

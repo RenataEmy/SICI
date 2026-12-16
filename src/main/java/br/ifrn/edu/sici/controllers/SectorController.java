@@ -16,9 +16,11 @@ import java.net.URI;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import br.ifrn.edu.sici.models.User;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/setores")
+@SecurityRequirement(name = "bearerAuth")
 public class SectorController {
     private final SectorService sectorService;
     private final CategoryMapper categoryMapper;

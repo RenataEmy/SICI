@@ -17,9 +17,11 @@ import java.net.URI;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import br.ifrn.edu.sici.models.User;
 import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/usuarios")
+@SecurityRequirement(name = "bearerAuth")
 public class UserController {
 
     private final UserService userService;
