@@ -1,6 +1,7 @@
 package br.ifrn.edu.sici.controllers;
 
 import br.ifrn.edu.sici.dtos.requests.UserRequestDTO;
+import br.ifrn.edu.sici.dtos.requests.UserCreateRequestDTO;
 import br.ifrn.edu.sici.dtos.responses.UserResponseDTO;
 import br.ifrn.edu.sici.filters.UserFilter;
 import br.ifrn.edu.sici.enums.Status;
@@ -14,9 +15,14 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import br.ifrn.edu.sici.models.User;
+import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/usuarios")
+@SecurityRequirement(name = "bearerAuth")
 public class UserController {
 
     private final UserService userService;
@@ -29,7 +35,8 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<UserResponseDTO> create(@RequestBody @Valid UserRequestDTO requestDTO){
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public ResponseEntity<UserResponseDTO> create(@RequestBody @Valid UserCreateRequestDTO requestDTO){
         UserResponseDTO responseDTO = userService.create(requestDTO);
 
         URI uri = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -41,6 +48,7 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<UserResponseDTO> getId(@PathVariable Long id){
         UserResponseDTO responseDTO = userService.get(id);
 
@@ -51,11 +59,12 @@ public class UserController {
     public ResponseEntity<Page<TicketResponseDTO>> tickets(
             @PathVariable Long id,
             @RequestParam(required = false) Status status,
-            Pageable pageable) {
-        return ResponseEntity.ok(userService.tickets(id, status, pageable));
+            Pageable pageable, @AuthenticationPrincipal User principal) {
+        return ResponseEntity.ok(userService.tickets(id, status, pageable, principal));
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<Page<UserResponseDTO>> findWithFilters(
             @ModelAttribute UserFilter userFilter,
             Pageable pageable) {
@@ -66,6 +75,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<UserResponseDTO> change(
             @PathVariable Long id,
             @RequestBody @Valid UserRequestDTO requestDTO
@@ -73,6 +83,12 @@ public class UserController {
         UserResponseDTO responseDTO = userService.change(id, requestDTO);
 
         return ResponseEntity.ok(responseDTO);
+    }
+
+    @PatchMapping("/{id}/desativar")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public ResponseEntity<UserResponseDTO> deactivateTechnician(@PathVariable Long id) {
+        return ResponseEntity.ok(userService.deactivateTechnician(id));
     }
 
 

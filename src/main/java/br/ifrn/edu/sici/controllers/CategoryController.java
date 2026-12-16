@@ -11,18 +11,22 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import br.ifrn.edu.sici.models.User;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/categorias")
+@SecurityRequirement(name = "bearerAuth")
 public class CategoryController {
     private final CategoryService categoryService;
     public CategoryController(CategoryService categoryService) { this.categoryService = categoryService; }
 
     @PostMapping
     public ResponseEntity<CategoryResponseDTO> create(
-            @RequestBody @Valid CategoryRequestDTO data
+            @RequestBody @Valid CategoryRequestDTO data, @AuthenticationPrincipal User principal
     ) {
-        CategoryResponseDTO response = categoryService.create(data);
+        CategoryResponseDTO response = categoryService.create(data, principal.getUserId());
         URI uri = ServletUriComponentsBuilder
                 .fromCurrentRequest()
                 .path("/{id}")
@@ -44,9 +48,9 @@ public class CategoryController {
     @PutMapping("/{id}")
     public ResponseEntity<CategoryResponseDTO> change(
             @PathVariable Long id,
-            @RequestBody @Valid CategoryRequestDTO data
+            @RequestBody @Valid CategoryRequestDTO data, @AuthenticationPrincipal User principal
     ) {
-        return ResponseEntity.ok(categoryService.change(id, data));
+        return ResponseEntity.ok(categoryService.change(id, data, principal.getUserId()));
     }
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

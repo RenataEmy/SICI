@@ -16,9 +16,14 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import br.ifrn.edu.sici.models.User;
+import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/chamados")
+@SecurityRequirement(name = "bearerAuth")
 public class TicketController {
     private final TicketService ticketService;
 
@@ -27,8 +32,9 @@ public class TicketController {
     }
 
     @PostMapping
-    public ResponseEntity<TicketResponseDTO> create(@RequestBody @Valid TicketRequestDTO requestDto) {
-        TicketResponseDTO responseDto = ticketService.create(requestDto);
+    @PreAuthorize("hasRole('SOLICITANTE')")
+    public ResponseEntity<TicketResponseDTO> create(@RequestBody @Valid TicketRequestDTO requestDto, @AuthenticationPrincipal User principal) {
+        TicketResponseDTO responseDto = ticketService.create(requestDto, principal.getUserId());
 
         URI uri = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -41,55 +47,60 @@ public class TicketController {
     @GetMapping
     public ResponseEntity<Page<TicketResponseDTO>> list(
             @ModelAttribute TicketFilter filter,
-            Pageable pageable) {
+            Pageable pageable, @AuthenticationPrincipal User principal) {
 
-        Page<TicketResponseDTO> page = ticketService.listAll(filter, pageable);
+        Page<TicketResponseDTO> page = ticketService.listFor(principal, filter, pageable);
         return ResponseEntity.ok(page);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TicketDetailResponseDTO> getId(@PathVariable Long id) {
-        TicketDetailResponseDTO responseDto = ticketService.get(id);
+    public ResponseEntity<TicketDetailResponseDTO> getId(@PathVariable Long id, @AuthenticationPrincipal User principal) {
+        TicketDetailResponseDTO responseDto = ticketService.getFor(id, principal);
         return ResponseEntity.ok(responseDto);
     }
 
-    @PutMapping("/{id}/assumir")
+    @PatchMapping("/{id}/assumir")
+    @PreAuthorize("hasRole('TECNICO')")
     public ResponseEntity<TicketResponseDTO> take(
             @PathVariable Long id,
-            @RequestBody Long techId
+            @AuthenticationPrincipal User principal
     ){
-        TicketResponseDTO responseDTO = ticketService.take(id, techId);
+        TicketResponseDTO responseDTO = ticketService.take(id, principal.getUserId());
 
         return ResponseEntity.ok(responseDTO);
     }
 
-    @PutMapping("/{id}/resolver")
+    @PatchMapping("/{id}/resolver")
+    @PreAuthorize("hasRole('TECNICO')")
     public ResponseEntity<TicketResponseDTO> resolve(
             @PathVariable Long id,
-            @RequestBody @Valid TicketResolvedDTO requestDto) {
+            @RequestBody @Valid TicketResolvedDTO requestDto, @AuthenticationPrincipal User principal) {
 
-        TicketResponseDTO responseDto = ticketService.resolve(id, requestDto);
+        TicketResponseDTO responseDto = ticketService.resolve(id, requestDto, principal.getUserId());
         return ResponseEntity.ok(responseDto);
     }
 
-    @PutMapping("/{id}/cancelar")
+    @PatchMapping("/{id}/cancelar")
+    @PreAuthorize("hasRole('SOLICITANTE')")
     public ResponseEntity<String> cancel(
             @PathVariable Long id,
-            @RequestBody Long userId
+            @AuthenticationPrincipal User principal
     ) {
-        String message = ticketService.cancel(id, userId);
+        String message = ticketService.cancel(id, principal.getUserId());
         return ResponseEntity.ok(message);
     }
 
     @PostMapping("/{id}/interacoes")
+    @PreAuthorize("hasAnyRole('SOLICITANTE', 'TECNICO')")
     public ResponseEntity<InteractionResponseDTO> interaction(
             @PathVariable Long id,
-            @RequestBody @Valid InteractionRequestDTO requestDTO
+            @RequestBody @Valid InteractionRequestDTO requestDTO, @AuthenticationPrincipal User principal
             ){
 
-        InteractionResponseDTO responseDTO = ticketService.interactions(id, requestDTO);
+        InteractionResponseDTO responseDTO = ticketService.interactions(id, requestDTO, principal.getUserId());
 
-        return ResponseEntity.ok(responseDTO);
+        URI uri = ServletUriComponentsBuilder.fromCurrentRequest().build().toUri();
+        return ResponseEntity.created(uri).body(responseDTO);
     }
 
 }

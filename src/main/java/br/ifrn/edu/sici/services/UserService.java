@@ -1,6 +1,7 @@
 package br.ifrn.edu.sici.services;
 
 import br.ifrn.edu.sici.dtos.requests.UserRequestDTO;
+import br.ifrn.edu.sici.dtos.requests.UserCreateRequestDTO;
 import br.ifrn.edu.sici.dtos.responses.UserResponseDTO;
 import br.ifrn.edu.sici.enums.UserType;
 import br.ifrn.edu.sici.filters.UserFilter;
@@ -20,6 +21,8 @@ import br.ifrn.edu.sici.exceptions.ResourceNotFoundException;
 import br.ifrn.edu.sici.exceptions.RuleConflit;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.List;
 import java.util.Locale;
 
@@ -30,19 +33,22 @@ public class UserService {
     private final SectorService sectorService;
     private final TicketRepository ticketRepository;
     private final TicketMapper ticketMapper;
+    private final PasswordEncoder passwordEncoder;
 
     public UserService(UserRepository userRepository,
                        UserMapper userMapper,
-                       SectorService sectorService, TicketRepository ticketRepository, TicketMapper ticketMapper){
+                       SectorService sectorService, TicketRepository ticketRepository, TicketMapper ticketMapper,
+                       PasswordEncoder passwordEncoder){
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.sectorService = sectorService;
         this.ticketRepository = ticketRepository;
         this.ticketMapper = ticketMapper;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
-    public UserResponseDTO create(UserRequestDTO data){
+    public UserResponseDTO create(UserCreateRequestDTO data){
         boolean isEmail = userRepository.existsByEmail(data.email());
 
         if (isEmail) {
@@ -55,15 +61,10 @@ public class UserService {
             throw new RuleConflit("Já existe usuário com essa matrícula cadastrada");
         }
 
-        UserType userType;
-        try {
-            userType = UserType.valueOf(data.type().trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new RuleConflit("O tipo do usuário deve ser 'TECNICO', 'ADMINISTRADOR' ou 'SOLICITANTE'");
-        }
-
         User newUser = userMapper.toEntity(data);
-        newUser.setType(userType);
+        if (newUser.getType() == null) throw new RuleConflit("O tipo do usuário deve ser 'TECNICO', 'ADMINISTRADOR' ou 'SOLICITANTE'");
+
+        newUser.setPassword(passwordEncoder.encode(data.password()));
 
         if (data.sectorId() != null) newUser.setSector(sectorService.findId(data.sectorId()));
 
@@ -92,17 +93,17 @@ public class UserService {
     }
 
     public Page<UserResponseDTO> findWithFilters(UserFilter userFilter, Pageable pageable){
-        try{
-            Page<User> usersPage = userRepository.findAll(userFilter.toSpecification(), pageable);
-            if(usersPage.isEmpty()){
-                throw new ResourceNotFoundException("Nenhum usuário localizado");
-            }
+        return userRepository.findAll(userFilter.toSpecification(), pageable).map(userMapper::toResponse);
+    }
 
-            return usersPage.map(userMapper::toResponse);
-        } catch (Exception e){
-            e.printStackTrace();
-            return null;
+    @Transactional
+    public UserResponseDTO deactivateTechnician(Long userId) {
+        User user = findById(userId);
+        if (user.getType() != UserType.TECNICO) {
+            throw new RuleConflit("Somente técnicos podem ser desativados por esta operação");
         }
+        user.setActive(false);
+        return userMapper.toResponse(userRepository.save(user));
     }
 
     @Transactional
@@ -116,12 +117,18 @@ public class UserService {
             throw new RuleConflit("Já existe usuário com esse e-mail cadastrado");
         }
 
-        user.setName(data.name());
-        user.setEmail(data.email());
-        user.setRegistration(data.registration());
+        userMapper.updateAdministrativeFields(data, user);
 
         if (data.type() != null) {
-            user.setType(UserType.valueOf(data.type().toUpperCase()));
+            try {
+                user.setType(UserType.valueOf(data.type().trim().toUpperCase(Locale.ROOT)));
+            } catch (IllegalArgumentException exception) {
+                throw new RuleConflit("O tipo do usuário deve ser 'TECNICO', 'ADMINISTRADOR' ou 'SOLICITANTE'");
+            }
+        }
+
+        if (data.password() != null) {
+            user.setPassword(passwordEncoder.encode(data.password()));
         }
 
         if (data.sectorId() != null) {
@@ -131,24 +138,15 @@ public class UserService {
             user.setSector(null);
         }
 
-        /*if (data.ticketsId() != null) {
-            if (user.getType() != UserType.TECNICO) throw new RuleConflit("Somente usuários técnicos podem receber chamados");
-            List<Ticket> tickets = ticketRepository.findAllById(data.ticketsId());
-            if (tickets.size() != data.ticketsId().size()) throw new ResourceNotFoundException("Um ou mais chamados não foram encontrados");
-
-            if (user.getTickets() != null) {
-                user.getTickets().stream().filter(ticket -> !tickets.contains(ticket)).forEach(ticket -> ticket.setTech(null));
-            }
-            for (Ticket ticket : tickets) ticket.setTech(user);
-
-            user.setTickets(new java.util.ArrayList<>(tickets));
-        }*/
-
         user = userRepository.save(user);
         return userMapper.toResponse(user);
     }
 
-    public Page<TicketResponseDTO> tickets(Long userId, Status status, Pageable pageable) {
+    public Page<TicketResponseDTO> tickets(Long userId, Status status, Pageable pageable, User principal) {
+        if ((principal.getType() == UserType.SOLICITANTE || principal.getType() == UserType.TECNICO)
+                && !principal.getUserId().equals(userId)) {
+            throw new AccessDeniedException("Acesso não permitido aos chamados de outro usuário");
+        }
         findById(userId);
         return ticketRepository.findByUserAndStatus(userId, status, pageable).map(ticketMapper::toResponseDTO);
     }

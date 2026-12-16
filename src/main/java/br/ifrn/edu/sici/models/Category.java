@@ -24,7 +24,7 @@ public class Category {
 
     @ManyToOne 
     @JoinColumn(name = "sectorId")
-    @OnDelete(action = OnDeleteAction.CASCADE)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
     private Sector sector;
 
     @OneToMany(mappedBy = "category")

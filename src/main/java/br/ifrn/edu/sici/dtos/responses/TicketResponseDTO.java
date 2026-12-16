@@ -18,6 +18,8 @@ public record TicketResponseDTO(
         String solution,
         Long requestId,
         Long categoryId,
-        Long techId
+        Long techId,
+        String categoryName,
+        String requestName
     ) {
 }

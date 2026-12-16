@@ -4,14 +4,14 @@ services:
     container_name: sici-db
     environment:
       POSTGRES_DB: sicidatabase
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_USER: ${DB_USER:-admin}
+      POSTGRES_PASSWORD: ${DB_PASS:-admin}
     ports:
       - "5432:5432"
     volumes:
       - sici-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d sicidatabase"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-admin} -d sicidatabase"]
       interval: 5s
       timeout: 3s
       retries: 15
@@ -25,6 +25,10 @@ services:
       DB_URL: ${DB_URL:-jdbc:postgresql://db:5432/sicidatabase}
       DB_USER: ${DB_USER:-admin}
       DB_PASS: ${DB_PASS:-admin}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-sici-jwt-secret-key-change-me-32bytes}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@sici.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123!}
     ports:
       - "8080:8080"
     depends_on:
