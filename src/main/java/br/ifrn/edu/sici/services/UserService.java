@@ -1,6 +1,7 @@
 package br.ifrn.edu.sici.services;
 
 import br.ifrn.edu.sici.dtos.requests.UserRequestDTO;
+import br.ifrn.edu.sici.dtos.requests.UserCreateRequestDTO;
 import br.ifrn.edu.sici.dtos.responses.UserResponseDTO;
 import br.ifrn.edu.sici.enums.UserType;
 import br.ifrn.edu.sici.filters.UserFilter;
@@ -21,6 +22,7 @@ import br.ifrn.edu.sici.exceptions.RuleConflit;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.List;
 import java.util.Locale;
 
@@ -31,19 +33,22 @@ public class UserService {
     private final SectorService sectorService;
     private final TicketRepository ticketRepository;
     private final TicketMapper ticketMapper;
+    private final PasswordEncoder passwordEncoder;
 
     public UserService(UserRepository userRepository,
                        UserMapper userMapper,
-                       SectorService sectorService, TicketRepository ticketRepository, TicketMapper ticketMapper){
+                       SectorService sectorService, TicketRepository ticketRepository, TicketMapper ticketMapper,
+                       PasswordEncoder passwordEncoder){
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.sectorService = sectorService;
         this.ticketRepository = ticketRepository;
         this.ticketMapper = ticketMapper;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
-    public UserResponseDTO create(UserRequestDTO data){
+    public UserResponseDTO create(UserCreateRequestDTO data){
         boolean isEmail = userRepository.existsByEmail(data.email());
 
         if (isEmail) {
@@ -58,6 +63,8 @@ public class UserService {
 
         User newUser = userMapper.toEntity(data);
         if (newUser.getType() == null) throw new RuleConflit("O tipo do usuário deve ser 'TECNICO', 'ADMINISTRADOR' ou 'SOLICITANTE'");
+
+        newUser.setPassword(passwordEncoder.encode(data.password()));
 
         if (data.sectorId() != null) newUser.setSector(sectorService.findId(data.sectorId()));
 
@@ -118,6 +125,10 @@ public class UserService {
             } catch (IllegalArgumentException exception) {
                 throw new RuleConflit("O tipo do usuário deve ser 'TECNICO', 'ADMINISTRADOR' ou 'SOLICITANTE'");
             }
+        }
+
+        if (data.password() != null) {
+            user.setPassword(passwordEncoder.encode(data.password()));
         }
 
         if (data.sectorId() != null) {

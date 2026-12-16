@@ -7,6 +7,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.validation.BindException;
@@ -44,6 +45,11 @@ public class GlobalExceptionHandler {
         String message = exception instanceof DataIntegrityViolationException
                 ? "Violação de regra de integridade ou duplicidade de dados" : exception.getMessage();
         return response(HttpStatus.CONFLICT, message, request);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiError> authentication(AuthenticationException exception, HttpServletRequest request) {
+        return response(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos", request);
     }
 
     @ExceptionHandler(Exception.class)

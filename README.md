@@ -101,6 +101,8 @@ Todas as rotas de listagem (`GET` que retorna coleção) são paginadas e aceita
 | **Usuários** | `POST`, `GET`, `PUT`, `PATCH` | `/usuarios` | Operações administrativas; inclui `PATCH /usuarios/{id}/desativar` para técnicos |
 | **Autenticação** | `POST` | `/auth/registrar`, `/auth/login` | Cadastro público de solicitante e emissão do JWT |
 
+O administrador cadastra um técnico por `POST /usuarios`, informando `name`, `email`, `registration`, `password`, `type: "TECNICO"` e `sectorId`. A senha inicial deve ter entre 8 e 72 caracteres; a API a armazena com BCrypt e nunca a devolve na resposta. Para definir ou redefinir a senha de um técnico já cadastrado, o administrador pode enviar uma nova senha no `PUT /usuarios/{id}` junto aos demais dados obrigatórios do usuário. O técnico pode então autenticar em `POST /auth/login` e usar o token para listar os chamados do setor, assumir chamados abertos, interagir e resolver aqueles que assumiu.
+
 ### Chamados e Interações
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |

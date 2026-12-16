@@ -2,6 +2,7 @@ package br.ifrn.edu.sici.mappers;
 
 
 import br.ifrn.edu.sici.dtos.requests.UserRequestDTO;
+import br.ifrn.edu.sici.dtos.requests.UserCreateRequestDTO;
 import br.ifrn.edu.sici.dtos.responses.UserResponseDTO;
 import br.ifrn.edu.sici.models.User;
 import br.ifrn.edu.sici.models.Ticket;
@@ -14,6 +15,15 @@ import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface UserMapper {
+    @Mapping(target = "sector", ignore = true)
+    @Mapping(target = "tickets", ignore = true)
+    @Mapping(target = "type", expression = "java(data.type() != null ? br.ifrn.edu.sici.enums.UserType.valueOf(data.type().trim().toUpperCase(java.util.Locale.ROOT)) : null)")
+    @Mapping(target = "userId", ignore = true)
+    @Mapping(target = "password", ignore = true)
+    @Mapping(target = "active", constant = "true")
+    @Mapping(target = "authorities", ignore = true)
+    User toEntity(UserCreateRequestDTO data);
+
     @Mapping(target = "sector", ignore = true)
     @Mapping(target = "tickets", ignore = true)
     @Mapping(target = "type", expression = "java(data.type() != null ? br.ifrn.edu.sici.enums.UserType.valueOf(data.type().toUpperCase()) : null)")

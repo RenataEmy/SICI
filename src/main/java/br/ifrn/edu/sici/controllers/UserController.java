@@ -1,6 +1,7 @@
 package br.ifrn.edu.sici.controllers;
 
 import br.ifrn.edu.sici.dtos.requests.UserRequestDTO;
+import br.ifrn.edu.sici.dtos.requests.UserCreateRequestDTO;
 import br.ifrn.edu.sici.dtos.responses.UserResponseDTO;
 import br.ifrn.edu.sici.filters.UserFilter;
 import br.ifrn.edu.sici.enums.Status;
@@ -35,7 +36,7 @@ public class UserController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ResponseEntity<UserResponseDTO> create(@RequestBody @Valid UserRequestDTO requestDTO){
+    public ResponseEntity<UserResponseDTO> create(@RequestBody @Valid UserCreateRequestDTO requestDTO){
         UserResponseDTO responseDTO = userService.create(requestDTO);
 
         URI uri = ServletUriComponentsBuilder.fromCurrentRequest()
