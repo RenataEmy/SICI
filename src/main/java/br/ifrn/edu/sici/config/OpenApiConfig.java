@@ -10,7 +10,7 @@ import org.springframework.data.domain.Pageable;
 @OpenAPIDefinition(info = @Info(
         title = "SICI API",
         version = "1.0.0",
-        description = "API do Sistema Integrado de Chamados Institucionais. Os identificadores dos usuários envolvidos nas operações são enviados no corpo da requisição."
+        description = "API do Sistema Integrado de Chamados Institucionais. Autentique em /auth/login e envie o token no cabeçalho Authorization: Bearer <token>. A identidade do usuário é obtida do token."
 ))
 public class OpenApiConfig {
     static {

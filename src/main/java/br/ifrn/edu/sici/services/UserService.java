@@ -20,6 +20,7 @@ import br.ifrn.edu.sici.exceptions.ResourceNotFoundException;
 import br.ifrn.edu.sici.exceptions.RuleConflit;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import java.util.List;
 import java.util.Locale;
 
@@ -126,24 +127,15 @@ public class UserService {
             user.setSector(null);
         }
 
-        /*if (data.ticketsId() != null) {
-            if (user.getType() != UserType.TECNICO) throw new RuleConflit("Somente usuários técnicos podem receber chamados");
-            List<Ticket> tickets = ticketRepository.findAllById(data.ticketsId());
-            if (tickets.size() != data.ticketsId().size()) throw new ResourceNotFoundException("Um ou mais chamados não foram encontrados");
-
-            if (user.getTickets() != null) {
-                user.getTickets().stream().filter(ticket -> !tickets.contains(ticket)).forEach(ticket -> ticket.setTech(null));
-            }
-            for (Ticket ticket : tickets) ticket.setTech(user);
-
-            user.setTickets(new java.util.ArrayList<>(tickets));
-        }*/
-
         user = userRepository.save(user);
         return userMapper.toResponse(user);
     }
 
-    public Page<TicketResponseDTO> tickets(Long userId, Status status, Pageable pageable) {
+    public Page<TicketResponseDTO> tickets(Long userId, Status status, Pageable pageable, User principal) {
+        if ((principal.getType() == UserType.SOLICITANTE || principal.getType() == UserType.TECNICO)
+                && !principal.getUserId().equals(userId)) {
+            throw new AccessDeniedException("Acesso não permitido aos chamados de outro usuário");
+        }
         findById(userId);
         return ticketRepository.findByUserAndStatus(userId, status, pageable).map(ticketMapper::toResponseDTO);
     }

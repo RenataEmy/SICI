@@ -16,7 +16,6 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import br.ifrn.edu.sici.models.User;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
@@ -58,11 +57,7 @@ public class UserController {
             @PathVariable Long id,
             @RequestParam(required = false) Status status,
             Pageable pageable, @AuthenticationPrincipal User principal) {
-        if (principal.getType() == br.ifrn.edu.sici.enums.UserType.SOLICITANTE && !principal.getUserId().equals(id))
-            throw new AccessDeniedException("Acesso não permitido aos chamados de outro solicitante");
-        if (principal.getType() == br.ifrn.edu.sici.enums.UserType.TECNICO && !principal.getUserId().equals(id))
-            throw new AccessDeniedException("Acesso não permitido aos chamados de outro usuário");
-        return ResponseEntity.ok(userService.tickets(id, status, pageable));
+        return ResponseEntity.ok(userService.tickets(id, status, pageable, principal));
     }
 
     @GetMapping
