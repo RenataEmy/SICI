@@ -162,5 +162,5 @@ Para facilitar os testes, foi incluída uma collection do Postman na raiz do pro
 1. Abra o **Postman** (ou Insomnia).
 2. Clique no botão **"Import"** no canto superior esquerdo.
 3. Selecione o arquivo `postman/SICI.postman_collection.json` e `postman/SICI.postman_environment.json` presente neste repositório.
-4. Execute Registro e Login; a collection salva o JWT na variável `token` automaticamente. As chamadas protegidas enviam `Authorization: Bearer {{token}}`. Configure IDs de recurso nas variáveis do ambiente em vez de enviar IDs de usuário como identidade no corpo.
-   *(Nota: Certifique-se de que a API local ou no Docker esteja rodando ao disparar as requisições).*
+4. Selecione a collection **SICI API** e clique em **Run** para executar o fluxo completo na ordem definida. Ela registra solicitante e técnico, cria setor e categoria, abre um chamado e executa listagem, assunção, interação e resolução. Os IDs e tokens são salvos em variáveis próprias da collection; não é necessário preencher IDs à mão.
+   *(Nota: Certifique-se de que a API local ou no Docker esteja rodando ao disparar a collection. As duas requisições finais de acesso negado esperam HTTP 401 e contam como aprovadas quando recebem esse status.)*
